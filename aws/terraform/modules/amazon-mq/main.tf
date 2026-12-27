@@ -151,8 +151,8 @@ resource "aws_mq_broker" "rabbitmq" {
     password = var.admin_password
   }
 
-  # Network configuration
-  subnet_ids      = var.subnet_ids
+  # Network configuration (SINGLE_INSTANCE brokers require exactly 1 subnet)
+  subnet_ids      = var.deployment_mode == "SINGLE_INSTANCE" ? [var.subnet_ids[0]] : var.subnet_ids
   security_groups = [aws_security_group.mq.id]
   deployment_mode = var.deployment_mode
 

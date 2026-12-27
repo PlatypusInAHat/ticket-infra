@@ -149,7 +149,7 @@ resource "aws_cloudwatch_dashboard" "main" {
     widgets = [
       for widget in var.dashboard_widgets : {
         type       = widget.type
-        properties = widget.properties
+        properties = merge({ region = var.aws_region }, widget.properties)
       }
     ]
   })

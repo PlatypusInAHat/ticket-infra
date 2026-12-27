@@ -156,7 +156,7 @@ variable "log_metric_filters" {
     {
       name           = "5xx-errors"
       log_group      = "/aws/alb"
-      filter_pattern = "[... , status = 5*, ...]"
+      filter_pattern = "{ $.status >= 500 && $.status < 600 }"
       metric_name    = "HTTP5XXErrors"
       namespace      = "Application"
       value          = "1"
@@ -164,7 +164,7 @@ variable "log_metric_filters" {
     {
       name           = "high-latency"
       log_group      = "/aws/alb"
-      filter_pattern = "[... , response_time > 1000, ...]"
+      filter_pattern = "{ $.response_time > 1000 }"
       metric_name    = "HighLatencyRequests"
       namespace      = "Application"
       value          = "1"

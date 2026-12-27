@@ -194,7 +194,7 @@ resource "aws_iam_role" "ebs_csi" {
 
 resource "aws_iam_role_policy_attachment" "ebs_csi" {
   role       = aws_iam_role.ebs_csi.name
-  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicyV2"
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
 }
 
 resource "aws_eks_addon" "ebs_csi" {
@@ -283,6 +283,7 @@ resource "aws_eks_node_group" "system_on_demand" {
   node_group_name = "${var.cluster_name}-system-on-demand"
   node_role_arn   = aws_iam_role.eks_node_role.arn
   subnet_ids      = var.private_subnets
+  ami_type        = var.node_ami_type
 
   scaling_config {
     desired_size = var.system_node_group_desired_size
@@ -324,6 +325,7 @@ resource "aws_eks_node_group" "app_spot" {
   node_role_arn   = aws_iam_role.eks_node_role.arn
   subnet_ids      = var.private_subnets
   version         = var.kubernetes_version
+  ami_type        = var.node_ami_type
 
   scaling_config {
     desired_size = var.app_spot_node_group_desired_size
@@ -367,6 +369,7 @@ resource "aws_eks_node_group" "app_on_demand" {
   node_role_arn   = aws_iam_role.eks_node_role.arn
   subnet_ids      = var.private_subnets
   version         = var.kubernetes_version
+  ami_type        = var.node_ami_type
 
   scaling_config {
     desired_size = var.app_on_demand_node_group_desired_size

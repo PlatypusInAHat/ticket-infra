@@ -6,26 +6,26 @@ resources:
 
 images:
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-api-gateway
-    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-api-gateway
-    newTag: 0.0.0-placeholder
+    newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/api-gateway
+    newTag: dev-20261227-opt
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-auth-service
-    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-auth-service
-    newTag: 0.0.0-placeholder
+    newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/auth-service
+    newTag: dev-20261227-opt
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-catalog-service
-    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-catalog-service
-    newTag: 0.0.0-placeholder
+    newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/catalog-service
+    newTag: dev-20261227-opt
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-booking-service
-    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-booking-service
-    newTag: 0.0.0-placeholder
+    newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/booking-service
+    newTag: dev-20261227-opt
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-checkin-service
-    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-checkin-service
-    newTag: 0.0.0-placeholder
+    newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/checkin-service
+    newTag: dev-20261227-opt
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-notification-service
-    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-notification-service
-    newTag: 0.0.0-placeholder
+    newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/notification-service
+    newTag: dev-20261227-opt
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-waiting-room-service
-    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-waiting-room-service
-    newTag: 0.0.0-placeholder
+    newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/waiting-room-service
+    newTag: dev-20261227-opt
 
 patches:
   - target:
@@ -34,13 +34,19 @@ patches:
     patch: |-
       - op: replace
         path: /data/FRONTEND_URL
-        value: https://dev.ticketstage.example.com
+        value: https://dlkgour705a3m.cloudfront.net
       - op: replace
         path: /data/PUBLIC_API_URL
-        value: https://api-dev.ticketstage.example.com
+        value: https://dlkgour705a3m.cloudfront.net
       - op: replace
         path: /data/NODE_ENV
         value: development
+      - op: replace
+        path: /data/ALLOW_MOCK_PAYMENT
+        value: "true"
+      - op: replace
+        path: /data/TURNSTILE_ENABLED
+        value: "false"
   - target:
       kind: ConfigMap
       name: ticketstage-observability-config
@@ -48,10 +54,17 @@ patches:
       - op: replace
         path: /data/OTEL_RESOURCE_ATTRIBUTES
         value: service.namespace=ticketstage,deployment.environment=dev
+      - op: replace
+        path: /data/OTEL_TRACES_SAMPLER_ARG
+        value: "0.05"
   - target:
       kind: Ingress
       name: ticketstage-api
     patch: |-
       - op: replace
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1listen-ports
+        value: '[{"HTTP":80}]'
+      - op: remove
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1ssl-redirect
+      - op: remove
         path: /spec/rules/0/host
-        value: api-dev.ticketstage.example.com

@@ -102,6 +102,12 @@ variable "kms_deletion_window_in_days" {
   default     = 7
 }
 
+variable "enable_waf_logging" {
+  description = "Enable CloudWatch logging for the CloudFront WAFv2 Web ACL in us-east-1"
+  type        = bool
+  default     = true
+}
+
 # S3 Lifecycle
 variable "lifecycle_rule_id" {
   description = "Lifecycle rule ID"

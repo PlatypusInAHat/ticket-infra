@@ -22,27 +22,32 @@ resource "mongodbatlas_project" "main" {
 }
 
 # MongoDB Atlas Cluster
+locals {
+  is_free_tier = var.instance_size_name == "M0"
+}
+
 resource "mongodbatlas_cluster" "main" {
   project_id = mongodbatlas_project.main.id
   name       = "${var.environment}-cluster"
 
-  provider_name               = var.cloud_provider
+  provider_name               = local.is_free_tier ? "TENANT" : var.cloud_provider
+  backing_provider_name       = local.is_free_tier ? var.cloud_provider : null
   provider_instance_size_name = var.instance_size_name
   provider_region_name        = var.mongodb_region
 
   # Backup configuration
-  backup_enabled = var.backup_enabled
-  pit_enabled    = var.pit_enabled
+  backup_enabled = local.is_free_tier ? false : var.backup_enabled
+  pit_enabled    = local.is_free_tier ? false : var.pit_enabled
 
-  # Performance settings
-  auto_scaling_disk_gb_enabled = var.auto_scaling_disk_gb
-  disk_size_gb                 = var.disk_size_gb
+  # Performance settings (not configurable on M0)
+  auto_scaling_disk_gb_enabled = local.is_free_tier ? false : var.auto_scaling_disk_gb
+  disk_size_gb                 = local.is_free_tier ? null : var.disk_size_gb
 
-  # Monitoring
-  mongo_db_major_version = var.mongodb_major_version
+  # Monitoring (M0 always tracks latest LTS)
+  mongo_db_major_version = local.is_free_tier ? null : var.mongodb_major_version
 
   lifecycle {
-    ignore_changes = [disk_size_gb]
+    ignore_changes = [disk_size_gb, mongo_db_major_version]
 
     precondition {
       condition = var.environment != "prod" || (
@@ -65,6 +70,15 @@ resource "mongodbatlas_project_ip_access_list" "aws_vpc" {
   project_id = mongodbatlas_project.main.id
   cidr_block = var.vpc_cidr
   comment    = var.ip_whitelist_comment
+}
+
+# IP Whitelist for NAT Gateway public IPs (required for EKS egress to public M0)
+resource "mongodbatlas_project_ip_access_list" "nat_gateways" {
+  for_each = toset(var.nat_gateway_ips)
+
+  project_id = mongodbatlas_project.main.id
+  cidr_block = "${each.value}/32"
+  comment    = "${var.environment} AWS NAT Gateway"
 }
 
 # Database User

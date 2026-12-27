@@ -20,15 +20,17 @@ data "terraform_remote_state" "networking" {
 module "eks" {
   source = "../../modules/eks"
 
-  cluster_name              = "${var.environment}-eks"
-  kubernetes_version        = var.kubernetes_version
-  region                    = var.aws_region
-  private_subnets           = data.terraform_remote_state.networking.outputs.private_subnets
-  public_subnets            = data.terraform_remote_state.networking.outputs.public_subnets
-  cluster_security_group_id = data.terraform_remote_state.networking.outputs.eks_cluster_security_group_id
-  node_security_group_id    = data.terraform_remote_state.networking.outputs.eks_nodes_security_group_id
-  manage_vpc_cni_addon      = var.manage_vpc_cni_addon
-  manage_ebs_csi_addon      = var.manage_ebs_csi_addon
+  cluster_name                         = "${var.environment}-eks"
+  kubernetes_version                   = var.kubernetes_version
+  region                               = var.aws_region
+  private_subnets                      = data.terraform_remote_state.networking.outputs.private_subnets
+  public_subnets                       = data.terraform_remote_state.networking.outputs.public_subnets
+  cluster_security_group_id            = data.terraform_remote_state.networking.outputs.eks_cluster_security_group_id
+  node_security_group_id               = data.terraform_remote_state.networking.outputs.eks_nodes_security_group_id
+  endpoint_public_access               = var.endpoint_public_access
+  cluster_endpoint_public_access_cidrs = var.cluster_endpoint_public_access_cidrs
+  manage_vpc_cni_addon                 = var.manage_vpc_cni_addon
+  manage_ebs_csi_addon                 = var.manage_ebs_csi_addon
 
   vpc_cni_enable_network_policy    = var.vpc_cni_enable_network_policy
   vpc_cni_enable_policy_event_logs = var.vpc_cni_enable_policy_event_logs
@@ -137,6 +139,7 @@ resource "helm_release" "aws_load_balancer_controller" {
   set {
     name  = "tolerations[0].value"
     value = "true"
+    type  = "string"
   }
 
   set {
@@ -159,14 +162,12 @@ resource "helm_release" "metrics_server" {
     value = "2"
   }
 
-  set {
-    name  = "args[0]"
-    value = "--kubelet-insecure-tls"
-  }
-
-  set {
-    name  = "args[1]"
-    value = "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname"
+  set_list {
+    name = "args"
+    value = [
+      "--kubelet-insecure-tls",
+      "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+    ]
   }
 
   set {
@@ -187,6 +188,7 @@ resource "helm_release" "metrics_server" {
   set {
     name  = "tolerations[0].value"
     value = "true"
+    type  = "string"
   }
 
   set {
@@ -252,6 +254,7 @@ resource "helm_release" "cluster_autoscaler" {
   set {
     name  = "tolerations[0].value"
     value = "true"
+    type  = "string"
   }
 
   set {

@@ -44,6 +44,12 @@ variable "vpc_cidr" {
   type        = string
 }
 
+variable "nat_gateway_ips" {
+  description = "Public NAT Gateway IP addresses to whitelist for EKS egress"
+  type        = list(string)
+  default     = []
+}
+
 variable "database_username" {
   description = "MongoDB database username"
   type        = string

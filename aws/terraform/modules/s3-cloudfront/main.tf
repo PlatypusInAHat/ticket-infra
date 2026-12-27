@@ -6,7 +6,8 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version               = "~> 5.0"
+      configuration_aliases = [aws.edge]
     }
   }
 }
@@ -242,7 +243,8 @@ resource "aws_cloudfront_origin_access_identity" "frontend" {
 }
 
 resource "aws_wafv2_web_acl" "frontend" {
-  count = var.cloudfront_web_acl_arn == "" ? 1 : 0
+  provider = aws.edge
+  count    = var.cloudfront_web_acl_arn == "" ? 1 : 0
 
   name        = "${var.environment}-frontend-cloudfront"
   description = "Baseline WAF for ${var.environment} CloudFront distribution"
@@ -305,12 +307,23 @@ resource "aws_wafv2_web_acl" "frontend" {
   tags = var.tags
 }
 
+resource "aws_kms_key" "waf_logs" {
+  provider                = aws.edge
+  count                   = var.cloudfront_web_acl_arn == "" && var.enable_waf_logging ? 1 : 0
+  description             = "CloudFront WAF log encryption for ${var.environment}"
+  enable_key_rotation     = true
+  deletion_window_in_days = var.kms_deletion_window_in_days
+  policy                  = aws_kms_key.frontend[0].policy
+  tags                    = var.tags
+}
+
 resource "aws_cloudwatch_log_group" "waf" {
-  count = var.cloudfront_web_acl_arn == "" ? 1 : 0
+  provider = aws.edge
+  count    = var.cloudfront_web_acl_arn == "" && var.enable_waf_logging ? 1 : 0
 
   name              = "aws-waf-logs-${var.environment}-frontend-cloudfront"
   retention_in_days = var.waf_log_retention_days
-  kms_key_id        = local.frontend_kms_key_arn
+  kms_key_id        = var.kms_key_arn == "" ? aws_kms_key.waf_logs[0].arn : var.kms_key_arn
 
   tags = merge(var.tags, {
     Name = "${var.environment}-frontend-waf-logs"
@@ -318,7 +331,8 @@ resource "aws_cloudwatch_log_group" "waf" {
 }
 
 resource "aws_wafv2_web_acl_logging_configuration" "frontend" {
-  count = var.cloudfront_web_acl_arn == "" ? 1 : 0
+  provider = aws.edge
+  count    = var.cloudfront_web_acl_arn == "" && var.enable_waf_logging ? 1 : 0
 
   log_destination_configs = [aws_cloudwatch_log_group.waf[0].arn]
   resource_arn            = aws_wafv2_web_acl.frontend[0].arn

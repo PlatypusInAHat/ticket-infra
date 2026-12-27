@@ -290,6 +290,14 @@ resource "aws_security_group" "eks_nodes" {
   description = var.eks_nodes_sg_description
   vpc_id      = aws_vpc.main.id
 
+  ingress {
+    from_port       = 1025
+    to_port         = 65535
+    protocol        = "tcp"
+    security_groups = [aws_security_group.eks_cluster.id]
+    description     = "Allow pods to communicate with cluster API"
+  }
+
   dynamic "ingress" {
     for_each = var.eks_nodes_ingress_rules
     content {

@@ -13,6 +13,18 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
+variable "endpoint_public_access" {
+  description = "Enable public API server endpoint"
+  type        = bool
+  default     = false
+}
+
+variable "cluster_endpoint_public_access_cidrs" {
+  description = "CIDRs allowed to access the public API server endpoint"
+  type        = list(string)
+  default     = []
+}
+
 variable "project_name" {
   description = "Project name for tagging"
   type        = string

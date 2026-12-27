@@ -35,7 +35,17 @@ module "ecr" {
   tags = local.common_tags
 }
 
+provider "aws" {
+  alias  = "edge"
+  region = "us-east-1"
+}
+
 module "s3_cloudfront" {
+  providers = {
+    aws      = aws
+    aws.edge = aws.edge
+  }
+
   source = "../../modules/s3-cloudfront"
 
   environment         = var.environment
@@ -46,6 +56,7 @@ module "s3_cloudfront" {
   custom_domain       = var.custom_domain
   acm_certificate_arn = var.acm_certificate_arn
   invalidate_on_apply = var.invalidate_on_apply
+  enable_waf_logging  = var.enable_waf_logging
 
   tags = local.common_tags
 }

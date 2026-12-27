@@ -80,6 +80,12 @@ variable "invalidate_on_apply" {
   default     = false
 }
 
+variable "enable_waf_logging" {
+  description = "Enable CloudWatch logging for the CloudFront WAFv2 Web ACL in us-east-1"
+  type        = bool
+  default     = true
+}
+
 # Secrets Manager
 variable "recovery_window_days" {
   description = "Recovery window days"

@@ -126,6 +126,12 @@ variable "system_node_group_instance_types" {
   default     = ["t4g.medium", "t4g.large"]
 }
 
+variable "node_ami_type" {
+  description = "EKS node AMI architecture"
+  type        = string
+  default     = "AL2023_ARM_64_STANDARD"
+}
+
 # App Spot Node Group
 variable "app_spot_node_group_desired_size" {
   description = "Desired number of nodes in app spot node group"
@@ -284,7 +290,7 @@ variable "system_taint_value" {
 variable "system_taint_effect" {
   description = "Taint effect for system nodes"
   type        = string
-  default     = "NoSchedule"
+  default     = "NO_SCHEDULE"
 }
 
 # Node Capacity Type

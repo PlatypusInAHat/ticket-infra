@@ -115,12 +115,6 @@ variable "eks_nodes_ingress_rules" {
   }))
   default = [
     {
-      from_port   = 1025
-      to_port     = 65535
-      protocol    = "tcp"
-      description = "Allow pods to communicate with cluster API"
-    },
-    {
       from_port   = 0
       to_port     = 65535
       protocol    = "tcp"

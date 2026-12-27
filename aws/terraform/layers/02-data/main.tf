@@ -27,6 +27,7 @@ module "mongodb_atlas" {
   backup_enabled          = var.mongodb_backup_enabled
   pit_enabled             = var.mongodb_pit_enabled
   vpc_cidr                = data.terraform_remote_state.networking.outputs.vpc_cidr
+  nat_gateway_ips         = try(data.terraform_remote_state.networking.outputs.nat_gateway_ips, [])
   database_username       = var.mongodb_username
   database_password       = var.mongodb_password
   enable_private_endpoint = var.mongodb_enable_private_endpoint

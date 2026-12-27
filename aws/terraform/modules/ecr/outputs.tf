@@ -10,5 +10,5 @@ output "repository_names" {
 
 output "registry_id" {
   description = "ECR registry ID (AWS account ID)"
-  value       = one(aws_ecr_repository.repositories[*].registry_id)
+  value       = values(aws_ecr_repository.repositories)[0].registry_id
 }
