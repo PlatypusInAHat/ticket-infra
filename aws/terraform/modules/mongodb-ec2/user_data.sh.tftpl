@@ -1,0 +1,168 @@
+#!/bin/bash
+set -euo pipefail
+
+exec > >(tee /var/log/mongodb-bootstrap.log | logger -t mongodb-bootstrap) 2>&1
+
+MONGO_VERSION="${mongodb_major_version}"
+MONGO_USER="${mongodb_username}"
+MONGO_PASS="${mongodb_password}"
+REPL_SET="${replica_set_name}"
+WT_CACHE_GB="${wired_tiger_cache_gb}"
+
+echo "=== [1/7] Waiting for dedicated EBS data volume ==="
+DATA_DEV=""
+for _ in $(seq 1 30); do
+  if [ -b /dev/nvme1n1 ]; then
+    DATA_DEV="/dev/nvme1n1"
+    break
+  elif [ -b /dev/xvdf ]; then
+    DATA_DEV="/dev/xvdf"
+    break
+  fi
+  sleep 2
+done
+
+if [ -z "$DATA_DEV" ]; then
+  echo "ERROR: Dedicated EBS data device not found"
+  exit 1
+fi
+
+echo "=== [2/7] Mounting XFS data volume ($DATA_DEV -> /var/lib/mongo) ==="
+if ! blkid "$DATA_DEV" >/dev/null 2>&1; then
+  mkfs.xfs "$DATA_DEV"
+fi
+
+mkdir -p /var/lib/mongo /var/log/mongodb
+UUID="$(blkid -s UUID -o value "$DATA_DEV")"
+if ! grep -q "$UUID" /etc/fstab; then
+  echo "UUID=$UUID /var/lib/mongo xfs defaults,noatime,nofail 0 2" >> /etc/fstab
+fi
+mount -a
+
+echo "=== [3/7] Installing MongoDB $${MONGO_VERSION} on Amazon Linux 2023 ==="
+cat <<EOF >/etc/yum.repos.d/mongodb-org-$${MONGO_VERSION}.repo
+[mongodb-org-$${MONGO_VERSION}]
+name=MongoDB Repository
+baseurl=https://repo.mongodb.org/yum/amazon/2023/mongodb-org/$${MONGO_VERSION}/\$basearch/
+gpgcheck=1
+enabled=1
+gpgkey=https://pgp.mongodb.com/server-$${MONGO_VERSION}.asc
+EOF
+
+dnf install -y mongodb-org
+chown -R mongod:mongod /var/lib/mongo /var/log/mongodb
+
+echo "=== [4/7] Writing replica set keyFile & tuning THP ==="
+cat <<'EOF' >/etc/mongod.keyfile
+${replica_keyfile}
+EOF
+chmod 400 /etc/mongod.keyfile
+chown mongod:mongod /etc/mongod.keyfile
+
+echo never > /sys/kernel/mm/transparent_hugepage/enabled || true
+echo never > /sys/kernel/mm/transparent_hugepage/defrag || true
+
+IMDS_TOKEN="$(curl -sX PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")"
+PRIVATE_IP="$(curl -sH "X-aws-ec2-metadata-token: $IMDS_TOKEN" http://169.254.169.254/latest/meta-data/local-ipv4)"
+
+write_mongod_conf() {
+  local auth_enabled="$1"
+  cat <<EOF >/etc/mongod.conf
+systemLog:
+  destination: file
+  logAppend: true
+  path: /var/log/mongodb/mongod.log
+
+storage:
+  dbPath: /var/lib/mongo
+EOF
+  if [ "$WT_CACHE_GB" != "0" ]; then
+    cat <<EOF >>/etc/mongod.conf
+  wiredTiger:
+    engineConfig:
+      cacheSizeGB: $${WT_CACHE_GB}
+EOF
+  fi
+  cat <<EOF >>/etc/mongod.conf
+
+processManagement:
+  timeZoneInfo: /usr/share/zoneinfo
+
+net:
+  port: 27017
+  bindIp: 127.0.0.1,$${PRIVATE_IP}
+  maxIncomingConnections: 2000
+
+replication:
+  replSetName: "$${REPL_SET}"
+EOF
+  if [ "$auth_enabled" = "true" ]; then
+    cat <<EOF >>/etc/mongod.conf
+
+security:
+  authorization: enabled
+  keyFile: /etc/mongod.keyfile
+EOF
+  fi
+}
+
+echo "=== [5/7] Bootstrapping single-node Replica Set ($${REPL_SET}) ==="
+write_mongod_conf "false"
+systemctl daemon-reload
+systemctl enable --now mongod
+
+for _ in $(seq 1 30); do
+  if mongosh --quiet --eval "db.adminCommand({ ping: 1 })" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 2
+done
+
+mongosh --quiet --eval "
+  try {
+    rs.status();
+  } catch (e) {
+    rs.initiate({
+      _id: '$${REPL_SET}',
+      members: [{ _id: 0, host: '$${PRIVATE_IP}:27017' }]
+    });
+  }
+"
+
+for _ in $(seq 1 30); do
+  IS_PRIMARY="$(mongosh --quiet --eval "db.hello().isWritablePrimary" || true)"
+  if [ "$IS_PRIMARY" = "true" ]; then
+    break
+  fi
+  sleep 2
+done
+
+echo "=== [6/7] Creating admin root user ==="
+MONGO_USER="$MONGO_USER" MONGO_PASS="$MONGO_PASS" mongosh --quiet admin --eval '
+  const u = process.env.MONGO_USER;
+  const p = process.env.MONGO_PASS;
+  if (!db.getUser(u)) {
+    db.createUser({
+      user: u,
+      pwd: p,
+      roles: [{ role: "root", db: "admin" }]
+    });
+  }
+'
+
+echo "=== [7/7] Enabling SCRAM authentication & restarting mongod ==="
+write_mongod_conf "true"
+systemctl restart mongod
+
+for _ in $(seq 1 20); do
+  if MONGO_USER="$MONGO_USER" MONGO_PASS="$MONGO_PASS" mongosh --quiet "mongodb://127.0.0.1:27017/admin" \
+    --username "$MONGO_USER" --password "$MONGO_PASS" \
+    --eval "db.hello().isWritablePrimary" 2>/dev/null | grep -q "true"; then
+    echo "MongoDB self-hosted primary READY at $${PRIVATE_IP}:27017 (rs=$${REPL_SET})"
+    exit 0
+  fi
+  sleep 2
+done
+
+echo "ERROR: MongoDB failed post-restart authenticated check"
+exit 1

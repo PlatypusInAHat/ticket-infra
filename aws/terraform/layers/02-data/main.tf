@@ -15,6 +15,7 @@ data "terraform_remote_state" "networking" {
 }
 
 module "mongodb_atlas" {
+  count  = var.mongodb_mode == "atlas" ? 1 : 0
   source = "../../modules/mongodb-atlas"
 
   environment             = var.environment
@@ -32,6 +33,27 @@ module "mongodb_atlas" {
   database_password       = var.mongodb_password
   enable_private_endpoint = var.mongodb_enable_private_endpoint
   enable_outage_test      = var.mongodb_enable_outage_test
+}
+
+module "mongodb_ec2" {
+  count  = var.mongodb_mode == "ec2" ? 1 : 0
+  source = "../../modules/mongodb-ec2"
+
+  environment                       = var.environment
+  vpc_id                            = data.terraform_remote_state.networking.outputs.vpc_id
+  subnet_id                         = data.terraform_remote_state.networking.outputs.private_subnets[0]
+  eks_nodes_security_group_id       = data.terraform_remote_state.networking.outputs.eks_nodes_security_group_id
+  allowed_cidr_blocks               = [data.terraform_remote_state.networking.outputs.vpc_cidr]
+  instance_type                     = var.mongodb_ec2_instance_type
+  mongodb_major_version             = var.mongodb_ec2_major_version
+  replica_set_name                  = var.mongodb_ec2_replica_set_name
+  database_username                 = var.mongodb_username
+  database_password                 = var.mongodb_password
+  data_volume_size_gb               = var.mongodb_ec2_volume_size_gb
+  wired_tiger_cache_gb              = var.mongodb_ec2_wired_tiger_cache_gb
+  delete_data_volume_on_termination = var.environment == "dev"
+
+  tags = local.common_tags
 }
 
 module "amazon_mq" {

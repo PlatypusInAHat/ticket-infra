@@ -30,23 +30,68 @@ variable "terraform_state_region" {
   default     = "us-east-1"
 }
 
-# MongoDB Atlas
+# MongoDB Mode ("atlas" or "ec2")
+variable "mongodb_mode" {
+  description = "MongoDB hosting mode: 'atlas' (MongoDB Atlas) or 'ec2' (self-hosted MongoDB on EC2 inside VPC)"
+  type        = string
+  default     = "atlas"
+  validation {
+    condition     = contains(["atlas", "ec2"], var.mongodb_mode)
+    error_message = "mongodb_mode must be 'atlas' or 'ec2'."
+  }
+}
+
+# Self-hosted MongoDB on EC2 options (used when mongodb_mode = "ec2")
+variable "mongodb_ec2_instance_type" {
+  description = "EC2 instance type for self-hosted MongoDB (Free Tier eligible: m7i-flex.large, c7i-flex.large, t4g.small)"
+  type        = string
+  default     = "m7i-flex.large"
+}
+
+variable "mongodb_ec2_major_version" {
+  description = "MongoDB major version for EC2 self-hosted installation"
+  type        = string
+  default     = "8.0"
+}
+
+variable "mongodb_ec2_replica_set_name" {
+  description = "Replica set name for self-hosted MongoDB"
+  type        = string
+  default     = "rs0"
+}
+
+variable "mongodb_ec2_volume_size_gb" {
+  description = "Dedicated gp3 EBS volume size (GiB) for self-hosted MongoDB data"
+  type        = number
+  default     = 30
+}
+
+variable "mongodb_ec2_wired_tiger_cache_gb" {
+  description = "WiredTiger cache size in GB (0 = default)"
+  type        = number
+  default     = 0
+}
+
+# MongoDB Atlas (only required when mongodb_mode = "atlas")
 variable "mongodb_public_key" {
-  description = "MongoDB public key"
+  description = "MongoDB Atlas public key (required only when mongodb_mode = 'atlas')"
   type        = string
   sensitive   = true
+  default     = ""
 }
 
 variable "mongodb_private_key" {
-  description = "MongoDB private key"
+  description = "MongoDB Atlas private key (required only when mongodb_mode = 'atlas')"
   type        = string
   sensitive   = true
+  default     = ""
 }
 
 variable "mongodb_org_id" {
-  description = "MongoDB organization ID"
+  description = "MongoDB Atlas organization ID (required only when mongodb_mode = 'atlas')"
   type        = string
   sensitive   = true
+  default     = ""
 }
 
 variable "mongodb_version" {

@@ -31,7 +31,16 @@ app_on_demand_node_group_min_size       = 2
 app_on_demand_node_group_max_size       = 6
 app_on_demand_node_group_instance_types = ["t4g.small"] # ARM64 Free Tier (2 vCPU / 2 GB RAM)
 
-# MongoDB Atlas (Free Tier)
+# MongoDB Hosting Mode:
+# - "ec2"   (Recommended for dev/load-test: self-hosted MongoDB 8.0 on Free-Tier EC2 inside Private Subnet, gp3 3000 IOPS, <1ms latency, no Atlas API keys needed)
+# - "atlas" (MongoDB Atlas M0 Free Tier)
+mongodb_mode                     = "ec2"
+mongodb_ec2_instance_type        = "m7i-flex.large" # Free Tier eligible (2 vCPU / 8 GB RAM); or "t4g.small" (2 vCPU / 2 GB ARM64)
+mongodb_ec2_major_version        = "8.0"
+mongodb_ec2_volume_size_gb       = 30
+mongodb_ec2_wired_tiger_cache_gb = 3 # ~3 GB on 8 GB RAM (set 0.75 if switching to t4g.small)
+
+# MongoDB Atlas (used only if mongodb_mode = "atlas")
 mongodb_version        = "7.0"
 mongodb_major_version  = "7.0"
 mongodb_instance_size  = "M0" # Free tier

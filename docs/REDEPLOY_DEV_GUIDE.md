@@ -117,27 +117,32 @@ kubectl get nodes -o wide
 > kubectl apply -f C:\DA\infra\k8s\base\storageclass.yaml
 > ```
 
-### 3.3 Tầng `02-data` (MongoDB Atlas M0 + Amazon MQ RabbitMQ + ElastiCache Redis)
+### 3.3 Tầng `02-data` (MongoDB Self-hosted trên EC2 *hoặc* Atlas M0 + Amazon MQ RabbitMQ + ElastiCache Redis)
 
-1. Đăng nhập Atlas CLI và lấy/tạo API Key có quyền `ORG_OWNER`:
+Tầng `02-data` hỗ trợ 2 chế độ qua biến `mongodb_mode` trong `terraform.tfvars`:
+- **Phương án A — Tự dựng MongoDB 8.0 trên EC2 (`mongodb_mode = "ec2"`, mặc định mới — Khuyên dùng cho Load Test):**
+  - Chạy trong Private Subnet, ổ EBS `gp3` 30 GiB (`3.000 IOPS`), `m7i-flex.large` (8 GB RAM, Free Tier eligible) hoặc `t4g.small` (2 GB RAM ARM64), tự khởi tạo **Single-Node Replica Set `rs0`** (hỗ trợ Transaction), bật `SCRAM-SHA-256` auth, mở sẵn port `27017` cho toàn bộ VPC (`10.0.0.0/16`) và quản trị không cần SSH qua **AWS SSM Session Manager**.
+  - **Không cần tài khoản hay API key của MongoDB Atlas!** Chỉ cần nạp:
 ```powershell
-atlas auth login
-atlas orgs list
-# Nếu tạo API key mới cho phiên deploy:
-# atlas organizations apiKeys create --orgId <ORG_ID> --role ORG_OWNER --desc "ticketstage-dev-tf"
-```
-
-2. Nạp biến môi trường (tự sinh mật khẩu mạnh cho mỗi lần deploy) rồi apply:
-```powershell
-$env:TF_VAR_mongodb_org_id     = "<ATLAS_ORG_ID>"
-$env:TF_VAR_mongodb_public_key = "<ATLAS_PUBLIC_KEY>"
-$env:TF_VAR_mongodb_private_key = "<ATLAS_PRIVATE_KEY>"
-$env:TF_VAR_mongodb_username   = "ticketstage_dev"
+$env:TF_VAR_mongodb_username   = "ticketstage_admin"
 $env:TF_VAR_mongodb_password   = "<STRONG_MONGO_PASSWORD>"
 $env:TF_VAR_mq_admin_username  = "ticketstage_mq"
 $env:TF_VAR_mq_admin_password  = "<STRONG_MQ_PASSWORD>"
 $env:TF_VAR_redis_auth_token   = "<STRONG_32CHAR_REDIS_TOKEN>"
+```
+  - *(Để kiểm tra quá trình bootstrap trên EC2: `aws ssm start-session --target <INSTANCE_ID> --region ap-southeast-2 --profile location-app` rồi chạy `sudo tail -f /var/log/mongodb-bootstrap.log` — mất ~90 giây để sẵn sàng.)*
+  - *(Nếu muốn đổi sang máy nhỏ hơn: sửa `mongodb_ec2_instance_type = "t4g.small"` và `mongodb_ec2_wired_tiger_cache_gb = 0.75` trong `terraform.tfvars`.)*
 
+- **Phương án B — MongoDB Atlas M0 (`mongodb_mode = "atlas"`):**
+  - Đổi `mongodb_mode = "atlas"` trong `terraform.tfvars`, đăng nhập `atlas auth login`, tạo API key `ORG_OWNER` và nạp thêm 3 biến:
+```powershell
+$env:TF_VAR_mongodb_org_id      = "<ATLAS_ORG_ID>"
+$env:TF_VAR_mongodb_public_key  = "<ATLAS_PUBLIC_KEY>"
+$env:TF_VAR_mongodb_private_key = "<ATLAS_PRIVATE_KEY>"
+```
+
+Sau khi nạp biến theo Phương án A hoặc B, chạy `terraform apply`:
+```powershell
 $L = "$INFRA_TF\layers\02-data"
 terraform -chdir=$L init -reconfigure `
   -backend-config="bucket=$STATE_BUCKET" `
@@ -154,7 +159,7 @@ terraform -chdir=$L apply -auto-approve `
 ```
 
 3. **Mở Security Group từ EKS Cluster SG sang Redis (`6379`) và Amazon MQ (`5671-5672`):**
-   *(EKS Managed Node Groups gắn EKS Cluster SG mặc định `eks-cluster-sg-dev-eks-*`, cần authorize thêm để pod kết nối không bị timeout)*
+   *(MongoDB EC2 đã mở sẵn `27017` cho Private VPC nên không cần mở tay; chỉ cần mở thêm cho Redis & Amazon MQ vì EKS Managed Node Groups gắn EKS Cluster SG mặc định `eks-cluster-sg-dev-eks-*`)*
 ```powershell
 $EKS_CLUSTER_SG = aws eks describe-cluster --name dev-eks --region $REGION --profile location-app `
   --query "cluster.resourcesVpcConfig.clusterSecurityGroupId" --output text
@@ -289,10 +294,13 @@ kubectl -n ticketstage get pods,svc,ingress,hpa
 
 Chờ `kubectl -n ticketstage get ingress ticketstage-api` xuất hiện cột `ADDRESS` (DNS của AWS ALB).
 
-### 4.3 Seed dữ liệu mẫu vào MongoDB Atlas
-*(Nhớ thêm IP máy local vào MongoDB Atlas Network Access trước khi chạy seed, hoặc chạy trực tiếp trong 1 pod tạm trên EKS)*:
+### 4.3 Seed dữ liệu mẫu vào MongoDB
+- **Nếu dùng MongoDB Self-hosted trên EC2 (`mongodb_mode = "ec2"`):** Vì EC2 nằm trong Private Subnet (không public ra Internet), chạy seed trực tiếp từ trong một pod `catalog-service` (hoặc pod tạm trong namespace `ticketstage`) đã có sẵn `*_MONGODB_URI` từ `ticketstage-secrets`:
 ```powershell
-# Chạy seed từ máy local (khi đã truyền các biến *_MONGODB_URI):
+kubectl -n ticketstage exec deploy/catalog-service -- node /app/scripts/seedMicroservices.js
+```
+- **Nếu dùng MongoDB Atlas (`mongodb_mode = "atlas"`):** Thêm IP máy local vào MongoDB Atlas Network Access rồi chạy:
+```powershell
 Push-Location C:\DA\app\backend
 node scripts/seedMicroservices.js
 Pop-Location

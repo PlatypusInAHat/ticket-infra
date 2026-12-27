@@ -1,18 +1,38 @@
+output "mongodb_mode" {
+  description = "Active MongoDB deployment mode ('atlas' or 'ec2')"
+  value       = var.mongodb_mode
+}
+
 output "mongodb_cluster_id" {
-  description = "MongoDB cluster ID"
-  value       = module.mongodb_atlas.cluster_id
+  description = "MongoDB cluster or EC2 instance ID"
+  value       = var.mongodb_mode == "atlas" ? module.mongodb_atlas[0].cluster_id : module.mongodb_ec2[0].instance_id
 }
 
 output "mongodb_connection_string" {
   description = "MongoDB connection string"
-  value       = module.mongodb_atlas.cluster_connection_string
+  value       = var.mongodb_mode == "atlas" ? module.mongodb_atlas[0].cluster_connection_string : module.mongodb_ec2[0].authenticated_connection_string
   sensitive   = true
 }
 
 output "mongodb_srv_connection_string" {
-  description = "MongoDB SRV connection string"
-  value       = module.mongodb_atlas.cluster_srv_connection_string
+  description = "MongoDB SRV connection string (Atlas) or direct URI (EC2)"
+  value       = var.mongodb_mode == "atlas" ? module.mongodb_atlas[0].cluster_srv_connection_string : module.mongodb_ec2[0].authenticated_connection_string
   sensitive   = true
+}
+
+output "mongodb_ec2_instance_id" {
+  description = "Self-hosted MongoDB EC2 instance ID (null in atlas mode)"
+  value       = var.mongodb_mode == "ec2" ? module.mongodb_ec2[0].instance_id : null
+}
+
+output "mongodb_ec2_private_ip" {
+  description = "Self-hosted MongoDB EC2 private IP (null in atlas mode)"
+  value       = var.mongodb_mode == "ec2" ? module.mongodb_ec2[0].private_ip : null
+}
+
+output "mongodb_ec2_security_group_id" {
+  description = "Self-hosted MongoDB EC2 security group ID (null in atlas mode)"
+  value       = var.mongodb_mode == "ec2" ? module.mongodb_ec2[0].security_group_id : null
 }
 
 output "mq_broker_id" {
