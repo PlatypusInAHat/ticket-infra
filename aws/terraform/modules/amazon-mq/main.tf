@@ -212,10 +212,10 @@ resource "aws_mq_configuration" "rabbitmq" {
   engine_type    = var.engine_type
   engine_version = var.rabbitmq_version
 
-  data = base64encode(templatefile("${path.module}/rabbitmq.conf", {
+  data = templatefile("${path.module}/rabbitmq.conf", {
     max_connections = var.max_connections
     channel_max     = var.channel_max
-  }))
+  })
 
   tags = var.tags
 }

@@ -14,14 +14,13 @@ output "broker_endpoint" {
 }
 
 output "broker_amqp_endpoint" {
-  description = "MQ broker AMQP endpoint"
-  value       = "amqp://${var.admin_username}:***@${aws_mq_broker.rabbitmq.instances[0].ip_address}:5672"
-  sensitive   = true
+  description = "MQ broker AMQPS endpoint"
+  value       = try(aws_mq_broker.rabbitmq.instances[0].endpoints[0], "")
 }
 
 output "broker_connection_string" {
-  description = "Connection string for applications"
-  value       = "amqp://${var.admin_username}:***@${aws_mq_broker.rabbitmq.instances[0].ip_address}:5672/"
+  description = "Connection string for applications (AMQPS TLS 5671)"
+  value       = replace(try(aws_mq_broker.rabbitmq.instances[0].endpoints[0], ""), "amqps://", "amqps://${urlencode(var.admin_username)}:${urlencode(var.admin_password)}@")
   sensitive   = true
 }
 

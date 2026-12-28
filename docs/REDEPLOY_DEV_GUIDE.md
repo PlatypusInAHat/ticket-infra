@@ -267,14 +267,21 @@ Write-Host "CloudFront Domain: https://$CF_DOMAIN"
 ```powershell
 kubectl create namespace ticketstage --dry-run=client -o yaml | kubectl apply -f -
 
-$INTERNAL_KEY = -join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
-$WR_SECRET    = -join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
-$BASE_URI     = $env:TF_VAR_mongodb_connection_string -replace '/[^/?]+(\?|$)', '/$1'
+$INTERNAL_KEY  = -join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
+$WR_SECRET     = -join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
+$HASH_KEY      = -join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
+$FP_SECRET     = -join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
+$PASS_PEPPER   = -join ((1..32) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
+$BASE_URI      = $env:TF_VAR_mongodb_connection_string -replace '/[^/?]+(\?|$)', '/$1'
 
 kubectl -n ticketstage create secret generic ticketstage-secrets `
   --from-literal="JWT_SECRET=$($env:TF_VAR_jwt_secret)" `
-  --from-literal="INTERNAL_SERVICE_KEY=$INTERNAL_KEY" `
+  --from-literal="INTERNAL_API_KEY=$INTERNAL_KEY" `
+  --from-literal="SECRET_HASH_KEY=$HASH_KEY" `
+  --from-literal="DEVICE_FINGERPRINT_SECRET=$FP_SECRET" `
+  --from-literal="PASSWORD_PEPPER=$PASS_PEPPER" `
   --from-literal="WAITING_ROOM_TOKEN_SECRET=$WR_SECRET" `
+  --from-literal="EVENT_BROKER_URL=$($env:TF_VAR_rabbitmq_url)" `
   --from-literal="RABBITMQ_URL=$($env:TF_VAR_rabbitmq_url)" `
   --from-literal="REDIS_URL=$($env:TF_VAR_redis_connection_url)" `
   --from-literal="MONGODB_URI=$($env:TF_VAR_mongodb_connection_string)" `
