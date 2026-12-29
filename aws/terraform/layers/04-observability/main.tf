@@ -49,25 +49,25 @@ resource "aws_secretsmanager_secret_version" "grafana_admin_password" {
 }
 
 provider "kubernetes" {
-  host                   = data.terraform_remote_state.kubernetes.outputs.cluster_endpoint
-  cluster_ca_certificate = base64decode(data.terraform_remote_state.kubernetes.outputs.cluster_certificate_authority_data)
+  host                   = try(data.terraform_remote_state.kubernetes.outputs.cluster_endpoint, "https://localhost")
+  cluster_ca_certificate = try(base64decode(data.terraform_remote_state.kubernetes.outputs.cluster_certificate_authority_data), "")
 
   exec {
     api_version = "client.authentication.k8s.io/v1beta1"
     command     = "aws"
-    args        = ["eks", "get-token", "--cluster-name", data.terraform_remote_state.kubernetes.outputs.cluster_id]
+    args        = ["eks", "get-token", "--cluster-name", try(data.terraform_remote_state.kubernetes.outputs.cluster_id, "dev-eks")]
   }
 }
 
 provider "helm" {
   kubernetes {
-    host                   = data.terraform_remote_state.kubernetes.outputs.cluster_endpoint
-    cluster_ca_certificate = base64decode(data.terraform_remote_state.kubernetes.outputs.cluster_certificate_authority_data)
+    host                   = try(data.terraform_remote_state.kubernetes.outputs.cluster_endpoint, "https://localhost")
+    cluster_ca_certificate = try(base64decode(data.terraform_remote_state.kubernetes.outputs.cluster_certificate_authority_data), "")
 
     exec {
       api_version = "client.authentication.k8s.io/v1beta1"
       command     = "aws"
-      args        = ["eks", "get-token", "--cluster-name", data.terraform_remote_state.kubernetes.outputs.cluster_id]
+      args        = ["eks", "get-token", "--cluster-name", try(data.terraform_remote_state.kubernetes.outputs.cluster_id, "dev-eks")]
     }
   }
 }
