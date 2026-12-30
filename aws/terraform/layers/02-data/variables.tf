@@ -149,6 +149,12 @@ variable "mongodb_enable_outage_test" {
 }
 
 # Amazon MQ
+variable "enable_amazon_mq" {
+  description = "Create a managed Amazon MQ broker; disable when an account policy blocks mq:CreateBroker"
+  type        = bool
+  default     = true
+}
+
 variable "rabbitmq_version" {
   description = "RabbitMQ version"
   type        = string

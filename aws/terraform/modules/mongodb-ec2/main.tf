@@ -151,14 +151,14 @@ resource "aws_instance" "mongodb" {
     delete_on_termination = var.delete_data_volume_on_termination
   }
 
-  user_data = base64encode(templatefile("${path.module}/user_data.sh.tftpl", {
+  user_data = templatefile("${path.module}/user_data.sh.tftpl", {
     mongodb_major_version = var.mongodb_major_version
     mongodb_username      = var.database_username
     mongodb_password      = var.database_password
     replica_set_name      = var.replica_set_name
     replica_keyfile       = random_password.replica_keyfile.result
     wired_tiger_cache_gb  = var.wired_tiger_cache_gb
-  }))
+  })
 
   user_data_replace_on_change = false
 

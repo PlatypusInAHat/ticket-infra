@@ -39,6 +39,12 @@ variable "acm_certificate_arn" {
   default     = ""
 }
 
+variable "api_origin_domain_name" {
+  description = "Optional ALB DNS name for the API origin, without scheme"
+  type        = string
+  default     = ""
+}
+
 variable "invalidate_on_apply" {
   description = "Invalidate CloudFront cache on apply"
   type        = bool
@@ -100,6 +106,12 @@ variable "kms_deletion_window_in_days" {
   description = "Deletion window for the generated frontend bucket KMS key"
   type        = number
   default     = 7
+}
+
+variable "enable_cloudfront_access_logs" {
+  description = "Enable legacy CloudFront access logs in S3; requires S3 ACL permissions"
+  type        = bool
+  default     = true
 }
 
 variable "enable_waf_logging" {

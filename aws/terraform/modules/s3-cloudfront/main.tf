@@ -237,9 +237,17 @@ resource "aws_s3_bucket_cors_configuration" "frontend" {
   }
 }
 
-# CloudFront Origin Access Identity
+# CloudFront Origin Access Control
 resource "aws_cloudfront_origin_access_identity" "frontend" {
-  comment = "OAI for ${var.environment} frontend"
+  comment = "Legacy OAI retained during migration for ${var.environment} frontend"
+}
+
+resource "aws_cloudfront_origin_access_control" "frontend" {
+  name                              = "${var.environment}-frontend-oac"
+  description                       = "OAC for ${var.environment} frontend S3 origin"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
 }
 
 resource "aws_wafv2_web_acl" "frontend" {
@@ -372,7 +380,7 @@ resource "aws_cloudfront_response_headers_policy" "security" {
   }
 }
 
-# S3 Bucket Policy - Allow CloudFront OAI
+# S3 Bucket Policy - Allow CloudFront OAC
 resource "aws_s3_bucket_policy" "frontend" {
   bucket = aws_s3_bucket.frontend.id
 
@@ -380,13 +388,16 @@ resource "aws_s3_bucket_policy" "frontend" {
     Version = var.iam_policy_version
     Statement = [
       {
-        Sid    = var.bucket_policy_sid
-        Effect = "Allow"
-        Principal = {
-          AWS = aws_cloudfront_origin_access_identity.frontend.iam_arn
+        Sid       = "AllowCloudFrontOACRead"
+        Effect    = "Allow"
+        Principal = { Service = "cloudfront.amazonaws.com" }
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.frontend.arn}/*"
+        Condition = {
+          StringEquals = {
+            "AWS:SourceArn" = aws_cloudfront_distribution.frontend.arn
+          }
         }
-        Action   = var.bucket_policy_action
-        Resource = "${aws_s3_bucket.frontend.arn}/*"
       }
     ]
   })
@@ -399,8 +410,24 @@ resource "aws_cloudfront_distribution" "frontend" {
     domain_name = aws_s3_bucket.frontend.bucket_regional_domain_name
     origin_id   = var.s3_origin_id
 
+    origin_access_control_id = aws_cloudfront_origin_access_control.frontend.id
+
     s3_origin_config {
-      origin_access_identity = aws_cloudfront_origin_access_identity.frontend.cloudfront_access_identity_path
+      origin_access_identity = ""
+    }
+  }
+
+  dynamic "origin" {
+    for_each = var.api_origin_domain_name == "" ? [] : [var.api_origin_domain_name]
+    content {
+      domain_name = origin.value
+      origin_id   = "alb-api"
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "http-only"
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
     }
   }
 
@@ -411,10 +438,13 @@ resource "aws_cloudfront_distribution" "frontend" {
   aliases             = var.custom_domain != "" ? [var.custom_domain] : []
   web_acl_id          = local.cloudfront_web_acl_arn
 
-  logging_config {
-    bucket          = aws_s3_bucket.frontend_logs.bucket_domain_name
-    include_cookies = false
-    prefix          = "cloudfront/"
+  dynamic "logging_config" {
+    for_each = var.enable_cloudfront_access_logs ? [1] : []
+    content {
+      bucket          = aws_s3_bucket.frontend_logs.bucket_domain_name
+      include_cookies = false
+      prefix          = "cloudfront/"
+    }
   }
 
   # Cache behavior for static assets
@@ -437,6 +467,27 @@ resource "aws_cloudfront_distribution" "frontend" {
     min_ttl     = var.cache_min_ttl
     default_ttl = var.cache_default_ttl
     max_ttl     = var.cache_max_ttl
+  }
+
+  dynamic "ordered_cache_behavior" {
+    for_each = var.api_origin_domain_name == "" ? [] : [var.api_origin_domain_name]
+    content {
+      path_pattern               = "/api/*"
+      allowed_methods            = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+      cached_methods             = ["GET", "HEAD"]
+      target_origin_id           = "alb-api"
+      compress                   = true
+      response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+      viewer_protocol_policy     = "redirect-to-https"
+      forwarded_values {
+        query_string = true
+        headers      = ["*"]
+        cookies { forward = "all" }
+      }
+      min_ttl = 0
+      default_ttl = 0
+      max_ttl = 0
+    }
   }
 
   # Cache behavior for index.html (no caching)

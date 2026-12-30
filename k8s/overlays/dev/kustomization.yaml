@@ -3,29 +3,30 @@ kind: Kustomization
 
 resources:
   - ../../base
+  - rabbitmq.yaml
 
 images:
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-api-gateway
     newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/api-gateway
-    newTag: dev-20261228-ec2
+    newTag: dev-20261229
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-auth-service
     newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/auth-service
-    newTag: dev-20261228-ec2
+    newTag: dev-20261229
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-catalog-service
     newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/catalog-service
-    newTag: dev-20261228-ec2
+    newTag: dev-20261229
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-booking-service
     newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/booking-service
-    newTag: dev-20261228-ec2
+    newTag: dev-20261229
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-checkin-service
     newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/checkin-service
-    newTag: dev-20261228-ec2
+    newTag: dev-20261229
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-notification-service
     newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/notification-service
-    newTag: dev-20261228-ec2
+    newTag: dev-20261229
   - name: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/ticketstage-waiting-room-service
     newName: 916718108125.dkr.ecr.ap-southeast-2.amazonaws.com/dev/waiting-room-service
-    newTag: dev-20261228-ec2
+    newTag: dev-20261229
 
 patches:
   - target:
@@ -34,10 +35,10 @@ patches:
     patch: |-
       - op: replace
         path: /data/FRONTEND_URL
-        value: https://d1xgr1ddo729i0.cloudfront.net
+        value: https://d1p968e5eyk3ky.cloudfront.net
       - op: replace
         path: /data/PUBLIC_API_URL
-        value: https://d1xgr1ddo729i0.cloudfront.net
+        value: https://d1p968e5eyk3ky.cloudfront.net
       - op: replace
         path: /data/NODE_ENV
         value: development

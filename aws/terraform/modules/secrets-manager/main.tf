@@ -214,7 +214,7 @@ locals {
 }
 
 resource "aws_secretsmanager_secret_policy" "policies" {
-  for_each   = local.secrets_needing_policy
+  for_each   = var.eks_service_account_role_arn == "" ? {} : local.secrets_needing_policy
   secret_arn = each.value
 
   policy = jsonencode({

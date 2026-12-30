@@ -29,6 +29,11 @@ variable "eks_nodes_security_group_id" {
   type        = string
 }
 
+variable "eks_cluster_security_group_id" {
+  description = "EKS cluster security group attached to pod traffic"
+  type        = string
+}
+
 variable "node_type" {
   description = "ElastiCache node type"
   type        = string

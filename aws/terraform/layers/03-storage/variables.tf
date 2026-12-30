@@ -74,10 +74,22 @@ variable "acm_certificate_arn" {
   default     = ""
 }
 
+variable "cloudfront_api_origin_domain_name" {
+  description = "ALB DNS name used as the CloudFront API origin"
+  type        = string
+  default     = ""
+}
+
 variable "invalidate_on_apply" {
   description = "Invalidate cache on apply"
   type        = bool
   default     = false
+}
+
+variable "enable_cloudfront_access_logs" {
+  description = "Enable legacy CloudFront access logs in S3"
+  type        = bool
+  default     = true
 }
 
 variable "enable_waf_logging" {
@@ -173,8 +185,9 @@ variable "email_credentials" {
 }
 
 variable "eks_service_account_role_arn" {
-  description = "EKS service account role ARN"
+  description = "EKS service account role ARN; leave empty when secrets are injected by the deployer"
   type        = string
+  default     = ""
 }
 
 variable "tags" {

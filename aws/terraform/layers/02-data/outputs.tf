@@ -37,27 +37,27 @@ output "mongodb_ec2_security_group_id" {
 
 output "mq_broker_id" {
   description = "MQ broker ID"
-  value       = module.amazon_mq.broker_id
+  value       = var.enable_amazon_mq ? module.amazon_mq[0].broker_id : null
 }
 
 output "mq_broker_arn" {
   description = "MQ broker ARN"
-  value       = module.amazon_mq.broker_arn
+  value       = var.enable_amazon_mq ? module.amazon_mq[0].broker_arn : null
 }
 
 output "mq_broker_endpoint" {
   description = "MQ broker endpoint"
-  value       = module.amazon_mq.broker_endpoint
+  value       = var.enable_amazon_mq ? module.amazon_mq[0].broker_endpoint : null
 }
 
 output "mq_broker_ip_address" {
   description = "MQ broker IP address"
-  value       = module.amazon_mq.broker_ip_address
+  value       = var.enable_amazon_mq ? module.amazon_mq[0].broker_ip_address : null
 }
 
 output "mq_connection_string" {
   description = "MQ connection string"
-  value       = module.amazon_mq.broker_connection_string
+  value       = var.enable_amazon_mq ? module.amazon_mq[0].broker_connection_string : null
   sensitive   = true
 }
 

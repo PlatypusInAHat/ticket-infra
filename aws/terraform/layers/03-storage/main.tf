@@ -56,7 +56,9 @@ module "s3_cloudfront" {
   custom_domain       = var.custom_domain
   acm_certificate_arn = var.acm_certificate_arn
   invalidate_on_apply = var.invalidate_on_apply
-  enable_waf_logging  = var.enable_waf_logging
+  enable_waf_logging            = var.enable_waf_logging
+  enable_cloudfront_access_logs = var.enable_cloudfront_access_logs
+  api_origin_domain_name        = var.cloudfront_api_origin_domain_name
 
   tags = local.common_tags
 }

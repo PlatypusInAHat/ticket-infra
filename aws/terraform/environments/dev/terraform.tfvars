@@ -52,6 +52,9 @@ mongodb_pit_enabled    = false
 enable_cloudwatch_logs = false
 log_retention_days     = 1
 
+# Amazon MQ is blocked by this account's Organizations SCP; dev runs RabbitMQ in EKS.
+enable_amazon_mq = false
+
 # RabbitMQ (Free Tier Eligible)
 rabbitmq_version   = "3.13"
 mq_instance_type   = "mq.m7g.medium"   # Cheapest supported instance in ap-southeast-2
@@ -67,9 +70,10 @@ redis_multi_az_enabled   = true
 # CloudFront
 cloudfront_cache_default_ttl = 3600
 enable_waf_logging           = false # Account SCP blocks KMS tagging in us-east-1
+enable_cloudfront_access_logs = false # Account SCP blocks S3 bucket ACL calls required by legacy CloudFront logs
 
 # Monitoring
-alert_email = "your-email@example.com"
+alert_email = ""
 
 # Additional Tags
 tags = {

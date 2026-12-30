@@ -14,6 +14,10 @@ data "terraform_remote_state" "networking" {
   }
 }
 
+data "aws_eks_cluster" "main" {
+  name = "${var.environment}-eks"
+}
+
 module "mongodb_atlas" {
   count  = var.mongodb_mode == "atlas" ? 1 : 0
   source = "../../modules/mongodb-atlas"
@@ -57,6 +61,7 @@ module "mongodb_ec2" {
 }
 
 module "amazon_mq" {
+  count  = var.enable_amazon_mq ? 1 : 0
   source = "../../modules/amazon-mq"
 
   environment                 = var.environment
@@ -112,8 +117,9 @@ module "elasticache_redis" {
   vpc_id                      = data.terraform_remote_state.networking.outputs.vpc_id
   vpc_cidr                    = data.terraform_remote_state.networking.outputs.vpc_cidr
   subnet_ids                  = data.terraform_remote_state.networking.outputs.private_subnets
-  eks_nodes_security_group_id = data.terraform_remote_state.networking.outputs.eks_nodes_security_group_id
-  node_type                   = var.redis_node_type
+  eks_nodes_security_group_id   = data.terraform_remote_state.networking.outputs.eks_nodes_security_group_id
+  eks_cluster_security_group_id = data.aws_eks_cluster.main.vpc_config[0].cluster_security_group_id
+  node_type                     = var.redis_node_type
   engine_version              = var.redis_engine_version
   num_cache_clusters          = var.redis_num_cache_clusters
   multi_az_enabled            = var.redis_multi_az_enabled

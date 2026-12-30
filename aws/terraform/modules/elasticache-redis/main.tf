@@ -27,8 +27,8 @@ resource "aws_security_group" "redis" {
     from_port       = var.port
     to_port         = var.port
     protocol        = "tcp"
-    security_groups = [var.eks_nodes_security_group_id]
-    description     = "Redis from EKS nodes"
+    security_groups = [var.eks_nodes_security_group_id, var.eks_cluster_security_group_id]
+    description     = "Redis from EKS nodes and pod traffic"
   }
 
   egress {
