@@ -16,6 +16,7 @@ spec:
     spec:
       serviceAccountName: api-gateway
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         workload: general
       securityContext:
@@ -59,6 +60,10 @@ spec:
               drop: ["ALL"]
           ports:
             - containerPort: 5000
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 15"]
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -191,6 +196,7 @@ spec:
     spec:
       serviceAccountName: auth-service
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         workload: general
       securityContext:
@@ -234,6 +240,10 @@ spec:
               drop: ["ALL"]
           ports:
             - containerPort: 5101
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -433,6 +443,7 @@ spec:
     spec:
       serviceAccountName: catalog-service
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         workload: general
       securityContext:
@@ -476,6 +487,10 @@ spec:
               drop: ["ALL"]
           ports:
             - containerPort: 5102
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -585,6 +600,7 @@ spec:
     spec:
       serviceAccountName: booking-service
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         workload: critical
         capacity: on-demand
@@ -629,6 +645,10 @@ spec:
               drop: ["ALL"]
           ports:
             - containerPort: 5103
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -888,6 +908,7 @@ spec:
     spec:
       serviceAccountName: checkin-service
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         workload: critical
         capacity: on-demand
@@ -932,6 +953,10 @@ spec:
               drop: ["ALL"]
           ports:
             - containerPort: 5104
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -1056,6 +1081,7 @@ spec:
     spec:
       serviceAccountName: notification-service
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         workload: general
       securityContext:
@@ -1099,6 +1125,10 @@ spec:
               drop: ["ALL"]
           ports:
             - containerPort: 5105
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           volumeMounts:
             - name: tmp
               mountPath: /tmp

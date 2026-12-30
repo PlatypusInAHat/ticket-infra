@@ -16,6 +16,7 @@ spec:
     spec:
       serviceAccountName: waiting-room-service
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         workload: general
       securityContext:
@@ -44,6 +45,10 @@ spec:
           ports:
             - name: http
               containerPort: 5106
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           envFrom:
             - configMapRef:
                 name: ticketstage-observability-config
