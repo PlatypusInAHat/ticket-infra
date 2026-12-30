@@ -45,6 +45,12 @@ variable "api_origin_domain_name" {
   default     = ""
 }
 
+variable "api_path_patterns" {
+  description = "CloudFront path patterns routed directly to the ALB API origin without caching"
+  type        = list(string)
+  default     = ["/api/*", "/health", "/health/*", "/internal/*"]
+}
+
 variable "invalidate_on_apply" {
   description = "Invalidate CloudFront cache on apply"
   type        = bool
@@ -275,6 +281,9 @@ variable "index_path_pattern" {
 }
 
 # Custom Error Responses - Dynamic
+# Defaults to empty so backend 403/404 JSON responses from the ALB origin are not
+# rewritten to /index.html with HTTP 200; SPA routing is handled by the CloudFront
+# Function (spa_rewrite) on the S3 default_cache_behavior only.
 variable "custom_error_responses" {
   description = "Custom error responses for CloudFront"
   type = list(object({
@@ -283,20 +292,7 @@ variable "custom_error_responses" {
     response_page_path    = string
     error_caching_min_ttl = number
   }))
-  default = [
-    {
-      error_code            = 404
-      response_code         = 200
-      response_page_path    = "/index.html"
-      error_caching_min_ttl = 0
-    },
-    {
-      error_code            = 403
-      response_code         = 200
-      response_page_path    = "/index.html"
-      error_caching_min_ttl = 0
-    }
-  ]
+  default = []
 }
 
 # Geo Restriction

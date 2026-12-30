@@ -403,6 +403,35 @@ resource "aws_s3_bucket_policy" "frontend" {
   })
 }
 
+resource "aws_cloudfront_function" "spa_rewrite" {
+  name    = "${var.environment}-frontend-spa-rewrite"
+  runtime = "cloudfront-js-2.0"
+  comment = "Rewrite extensionless SPA routes to /index.html on S3 default behavior only"
+  publish = true
+  code    = <<-EOF
+    function handler(event) {
+      var request = event.request;
+      var uri = request.uri || "/";
+      if (
+        uri === "/api" || uri.startsWith("/api/") ||
+        uri === "/health" || uri.startsWith("/health/") ||
+        uri === "/internal" || uri.startsWith("/internal/")
+      ) {
+        return request;
+      }
+      if (uri === "/" || uri.endsWith("/")) {
+        request.uri = "/index.html";
+        return request;
+      }
+      var lastSegment = uri.substring(uri.lastIndexOf("/") + 1);
+      if (!lastSegment.includes(".")) {
+        request.uri = "/index.html";
+      }
+      return request;
+    }
+  EOF
+}
+
 #checkov:skip=CKV2_AWS_47:The managed WebACL includes AWSManagedRulesKnownBadInputsRuleSet; Checkov cannot resolve the conditional local WebACL ARN here.
 # CloudFront Distribution
 resource "aws_cloudfront_distribution" "frontend" {
@@ -447,7 +476,7 @@ resource "aws_cloudfront_distribution" "frontend" {
     }
   }
 
-  # Cache behavior for static assets
+  # Cache behavior for static assets & SPA deep-links (rewritten via CloudFront Function)
   default_cache_behavior {
     allowed_methods            = var.default_allowed_methods
     cached_methods             = var.default_cached_methods
@@ -455,6 +484,11 @@ resource "aws_cloudfront_distribution" "frontend" {
     compress                   = var.enable_compression
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
     viewer_protocol_policy     = var.viewer_protocol_policy
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa_rewrite.arn
+    }
 
     forwarded_values {
       query_string = false
@@ -470,9 +504,9 @@ resource "aws_cloudfront_distribution" "frontend" {
   }
 
   dynamic "ordered_cache_behavior" {
-    for_each = var.api_origin_domain_name == "" ? [] : [var.api_origin_domain_name]
+    for_each = var.api_origin_domain_name == "" ? [] : var.api_path_patterns
     content {
-      path_pattern               = "/api/*"
+      path_pattern               = ordered_cache_behavior.value
       allowed_methods            = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
       cached_methods             = ["GET", "HEAD"]
       target_origin_id           = "alb-api"
@@ -484,9 +518,9 @@ resource "aws_cloudfront_distribution" "frontend" {
         headers      = ["*"]
         cookies { forward = "all" }
       }
-      min_ttl = 0
+      min_ttl     = 0
       default_ttl = 0
-      max_ttl = 0
+      max_ttl     = 0
     }
   }
 
